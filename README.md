@@ -35,7 +35,7 @@ completion = client.chat.completions.create(
 print(completion.choices[0].message.content)
 ```
 
-`model` defaults to `"labd"`, the only model. labd staff choose the model behind it. You can set `effort` to `"low"`, `"medium"` or `"high"`.
+`model` defaults to `"labd"`, the only model. labd staff choose the model behind it. You can set `effort` to `"low"`, `"medium"` or `"high"`. labd accepts `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `seed` and `user` and ignores them, because its models choose their own sampling.
 
 The async client has the same methods:
 
@@ -75,6 +75,8 @@ with client.chat.completions.create(
 ```
 
 With `AsyncLabd`, use `async with await client.chat.completions.create(..., stream=True) as stream` and `async for`. Cancel the task to stop it.
+
+If the server fails after the stream started, the iterator raises the typed error that the server sends (for example `InternalServerError`), with its `request_id`. A stream that ends without its last `[DONE]` line raises `APIConnectionError`.
 
 The `stream()` helper gives events and the whole completion at the end:
 
@@ -146,7 +148,7 @@ completion = client.chat.completions.create(
 )
 ```
 
-labd reads images, PDF and plain text. Paths and bytes are sent as base64 `data:` URLs.
+Only `user` messages take image and file parts. labd reads JPEG, PNG, GIF and WebP images, PDF, and files that are UTF-8 text (such as text, Markdown, CSV or JSON). Paths and bytes are sent as base64 `data:` URLs. A request is at most 4 MiB, so send a large image as an https URL.
 
 ## Usage
 
@@ -159,7 +161,7 @@ for day in activity.days:
     print(day.day, day.surface, day.turns)
 ```
 
-Each completion also has `completion.credits`, the allowance left after that call. With streaming, the last chunk has it.
+Each completion also has `completion.credits`, the allowance left after that call. With streaming, the last chunk has it. It is `None` when labd answered but could not read the balance after the call.
 
 ## Errors and retries
 
@@ -188,7 +190,7 @@ except labd.APIError as error:
     print(error.status_code, error.message)
 ```
 
-The client retries 408, 409, 429 and 5xx responses and connection errors twice by default, with exponential backoff and jitter. It waits for the `Retry-After` header when the server sends one of up to 60 seconds. It does not retry `allowance_exhausted`, and it never retries a stream after the first chunk arrived. Set `max_retries=0` to turn retries off. Retries are logged at INFO on the `labd` logger.
+The client retries 408, 409, 429 and 5xx responses and connection errors twice by default, with exponential backoff and jitter. It waits for the `Retry-After` header when the server sends one of up to 60 seconds (labd sends 60 on 429 and 503). It does not retry `allowance_exhausted`, and it never retries a stream after the first chunk arrived. Set `max_retries=0` to turn retries off. Retries are logged at INFO on the `labd` logger.
 
 ## Use the OpenAI Python SDK instead
 

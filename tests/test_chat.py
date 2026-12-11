@@ -184,11 +184,23 @@ def test_a_stream_request_is_retried_before_the_stream_starts(sleeps: list[float
     assert len(replay.requests) == 2
 
 
-def test_an_error_event_in_the_stream_raises() -> None:
-    body = b'data: {"error": {"message": "The model failed.", "type": "api_error"}}\n\n'
-    replay = Replay(httpx.Response(200, content=body))
+def test_an_error_event_in_the_stream_raises_the_error_for_its_type() -> None:
+    error = b'data: {"error": {"message": "Slow down.", "type": "rate_limit_error", "code": "rate_limited"}}\n\n'
+    body = event(chunk({"role": "assistant", "content": ""})) + error
+    replay = Replay(httpx.Response(200, content=body, headers={"x-request-id": "req_7"}))
 
-    with pytest.raises(labd.APIError, match="The model failed"):
+    with pytest.raises(labd.RateLimitError, match="Slow down") as caught:
+        list(make_client(replay).chat.completions.create(messages=MESSAGES, stream=True))
+
+    assert caught.value.request_id == "req_7"
+    assert caught.value.code == "rate_limited"
+    assert caught.value.status_code is None
+
+
+def test_a_stream_that_ends_without_done_raises() -> None:
+    replay = Replay(httpx.Response(200, content=event(chunk({"content": "Hel"}))))
+
+    with pytest.raises(labd.APIConnectionError, match=r"\[DONE\]"):
         list(make_client(replay).chat.completions.create(messages=MESSAGES, stream=True))
 
 

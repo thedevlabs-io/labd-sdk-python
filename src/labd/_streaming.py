@@ -6,7 +6,7 @@ from types import TracebackType
 
 import httpx
 
-from ._exceptions import APIError, map_transport_errors
+from ._exceptions import APIConnectionError, map_transport_errors, stream_error
 from ._models import construct
 from .types import ChatCompletionChunk
 
@@ -16,8 +16,8 @@ __all__ = ["AsyncStream", "Stream"]
 class _SSEDecoder:
     """Turn server-sent event lines into chunks. Return a chunk when a blank line ends an event."""
 
-    def __init__(self, request: httpx.Request) -> None:
-        self._request = request
+    def __init__(self, response: httpx.Response) -> None:
+        self._response = response
         self._data: list[str] = []
         self.done = False
 
@@ -36,9 +36,13 @@ class _SSEDecoder:
             return None
         payload = json.loads(data)
         if "error" in payload:
-            message = payload["error"].get("message") or "The stream failed."
-            raise APIError(message, request=self._request, body=payload)
+            raise stream_error(payload, self._response)
         return construct(ChatCompletionChunk, payload)
+
+    def finish(self) -> None:
+        """Raise when the stream ended without `[DONE]` and without an error event."""
+        if not self.done:
+            raise APIConnectionError(request=self._response.request, message="The stream ended before [DONE].")
 
 
 class Stream:
@@ -67,7 +71,7 @@ class Stream:
         self.response.close()
 
     def _iter_chunks(self) -> Generator[ChatCompletionChunk, None, None]:
-        decoder = _SSEDecoder(self.response.request)
+        decoder = _SSEDecoder(self.response)
         with map_transport_errors(self.response.request):
             for line in self.response.iter_lines():
                 chunk = decoder.decode(line)
@@ -75,6 +79,7 @@ class Stream:
                     yield chunk
                 if decoder.done:
                     break
+        decoder.finish()
         self.response.close()
 
 
@@ -104,7 +109,7 @@ class AsyncStream:
         await self.response.aclose()
 
     async def _iter_chunks(self) -> AsyncGenerator[ChatCompletionChunk, None]:
-        decoder = _SSEDecoder(self.response.request)
+        decoder = _SSEDecoder(self.response)
         with map_transport_errors(self.response.request):
             async for line in self.response.aiter_lines():
                 chunk = decoder.decode(line)
@@ -112,4 +117,5 @@ class AsyncStream:
                     yield chunk
                 if decoder.done:
                     break
+        decoder.finish()
         await self.response.aclose()

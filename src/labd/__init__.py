@@ -24,6 +24,7 @@ from ._exceptions import (
     PermissionDeniedError,
     RateLimitError,
 )
+from ._parts import file_part, image_part
 from ._streaming import AsyncStream, Stream
 from ._version import __version__
 
@@ -56,5 +57,7 @@ __all__ = [
     "RateLimitError",
     "Stream",
     "__version__",
+    "file_part",
+    "image_part",
     "types",
 ]

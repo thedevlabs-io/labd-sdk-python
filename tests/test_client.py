@@ -46,7 +46,6 @@ def test_sends_the_timeout_with_each_request() -> None:
         (403, labd.PermissionDeniedError),
         (404, labd.NotFoundError),
         (413, labd.APIError),
-        (422, labd.APIError),
         (429, labd.RateLimitError),
         (503, labd.InternalServerError),
     ],

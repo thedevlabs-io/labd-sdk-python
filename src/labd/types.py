@@ -210,15 +210,24 @@ class CompletionCreateParams(_CompletionCreateParamsRequired, total=False):
     effort: Effort
     max_tokens: int
     max_completion_tokens: int
-    temperature: float
-    top_p: float
     stop: Union[str, Sequence[str]]
-    user: str
     response_format: ResponseFormat
     tools: Sequence[ChatCompletionToolParam]
     tool_choice: ChatCompletionToolChoiceOptionParam
     parallel_tool_calls: bool
     stream_options: StreamOptions
+    temperature: float
+    """Accepted and ignored. labd's models choose their own sampling."""
+    top_p: float
+    """Accepted and ignored. labd's models choose their own sampling."""
+    presence_penalty: float
+    """Accepted and ignored. labd's models choose their own sampling."""
+    frequency_penalty: float
+    """Accepted and ignored. labd's models choose their own sampling."""
+    seed: int
+    """Accepted and ignored. labd's models choose their own sampling."""
+    user: str
+    """Accepted and ignored."""
 
 
 @dataclass

@@ -1,3 +1,217 @@
 # labd Python SDK
 
-The Python client for the labd API.
+The Python client for the labd API. It gives `Labd` and `AsyncLabd` clients for chat completions, streaming, tool calls, images and files, and your usage. The API follows the OpenAI Chat Completions format, so the names match the OpenAI Python SDK.
+
+Python 3.9 or later. The only runtime dependency is `httpx`.
+
+## Install
+
+The package is private and installs from this repository. You need SSH access to `thedevlabs-io` on GitHub.
+
+```sh
+uv add "labd @ git+ssh://git@github.com/thedevlabs-io/labd-sdk-python.git"
+# or
+pip install "labd @ git+ssh://git@github.com/thedevlabs-io/labd-sdk-python.git"
+```
+
+Create an API key (it starts with `labd_`) in labd, then put it in the environment:
+
+```sh
+export LABD_API_KEY="labd_..."
+```
+
+Every call is charged to the key owner's monthly allowance.
+
+## Quick start
+
+```python
+from labd import Labd
+
+client = Labd()  # reads LABD_API_KEY
+
+completion = client.chat.completions.create(
+    messages=[{"role": "user", "content": "Explain a Python decorator in two sentences."}],
+)
+print(completion.choices[0].message.content)
+```
+
+`model` defaults to `"labd"`, the only model. labd staff choose the model behind it. You can set `effort` to `"low"`, `"medium"` or `"high"`.
+
+The async client has the same methods:
+
+```python
+import asyncio
+
+from labd import AsyncLabd
+
+
+async def main() -> None:
+    async with AsyncLabd() as client:
+        completion = await client.chat.completions.create(
+            messages=[{"role": "user", "content": "Hello"}],
+            effort="low",
+        )
+        print(completion.choices[0].message.content)
+
+
+asyncio.run(main())
+```
+
+Client options: `api_key` (default `LABD_API_KEY`), `base_url` (default `LABD_BASE_URL`, then `https://agent.thedevlabs.io/v1`), `timeout` (seconds or an `httpx.Timeout`, default 600), `max_retries` (default 2), and `http_client` (your own `httpx.Client` or `httpx.AsyncClient`, for example for a proxy).
+
+## Streaming
+
+`stream=True` returns the chunks as they arrive. Use `with` so that the connection closes when you stop early.
+
+```python
+with client.chat.completions.create(
+    messages=[{"role": "user", "content": "Write a haiku about tests."}],
+    stream=True,
+    stream_options={"include_usage": True},
+) as stream:
+    for chunk in stream:
+        if chunk.choices and chunk.choices[0].delta.content:
+            print(chunk.choices[0].delta.content, end="")
+```
+
+With `AsyncLabd`, use `async with await client.chat.completions.create(..., stream=True) as stream` and `async for`. Cancel the task to stop it.
+
+The `stream()` helper gives events and the whole completion at the end:
+
+```python
+with client.chat.completions.stream(messages=[{"role": "user", "content": "Hello"}]) as stream:
+    for event in stream:
+        if event.type == "content.delta":
+            print(event.delta, end="")
+    completion = stream.get_final_completion()
+
+print(completion.choices[0].message.content)
+```
+
+The event types are `chunk`, `content.delta`, `content.done`, `tool_calls.function.arguments.delta` and `tool_calls.function.arguments.done`. Use `stream.text_stream` when you want the text only. `get_final_completion()` reads the rest of the stream and joins the content and the tool calls.
+
+## Tools
+
+`run_tools` calls the model, runs your function for each tool call, sends the results back, and repeats until the model answers. Each handler gets the tool arguments as keyword arguments. A `str` result goes to the model as it is; any other result goes as JSON.
+
+```python
+def get_weather(city: str) -> dict[str, object]:
+    return {"city": city, "celsius": 31}
+
+
+completion = client.chat.completions.run_tools(
+    messages=[{"role": "user", "content": "What is the weather in Pune?"}],
+    tools=[
+        {
+            "type": "function",
+            "function": {
+                "name": "get_weather",
+                "description": "Get the current weather for a city.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"city": {"type": "string"}},
+                    "required": ["city"],
+                },
+            },
+        }
+    ],
+    handlers={"get_weather": get_weather},
+    max_rounds=5,
+)
+print(completion.choices[0].message.content)
+```
+
+`max_rounds` (default 10) limits the number of model calls. When the limit stops the loop, the last completion can still have `finish_reason == "tool_calls"`. With `AsyncLabd`, handlers can be sync or async functions.
+
+To run the loop yourself, pass `tools` and `tool_choice` to `create()` and read `message.tool_calls`.
+
+## Images and files
+
+`image_part` and `file_part` build message parts:
+
+```python
+from labd import file_part, image_part
+
+completion = client.chat.completions.create(
+    messages=[
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "What does this diagram show, and does the paper agree?"},
+                image_part("diagram.png"),  # a path, bytes with media_type, or an https URL
+                file_part("paper.pdf"),  # a path, or bytes with filename
+            ],
+        }
+    ],
+)
+```
+
+labd reads images, PDF and plain text. Paths and bytes are sent as base64 `data:` URLs.
+
+## Usage
+
+```python
+credits = client.usage.retrieve()
+print(f"{credits.percent_left}% left, resets at {credits.resets_at}")
+
+activity = client.usage.activity(offset=330)  # your time zone in minutes east of UTC (IST is 330)
+for day in activity.days:
+    print(day.day, day.surface, day.turns)
+```
+
+Each completion also has `completion.credits`, the allowance left after that call. With streaming, the last chunk has it.
+
+## Errors and retries
+
+API errors raise subclasses of `labd.APIError`, which has `status_code`, `request_id`, `message`, `code` and `body`:
+
+| Status | Error |
+|---|---|
+| 400 | `BadRequestError` |
+| 401 | `AuthenticationError` |
+| 403 | `PermissionDeniedError` |
+| 404 | `NotFoundError` |
+| 429 | `RateLimitError` (`code == "allowance_exhausted"` when the monthly allowance is used up) |
+| 5xx | `InternalServerError` |
+| other | `APIError` |
+
+No response raises `APIConnectionError`, and a timeout raises `APITimeoutError`. All errors derive from `labd.LabdError`.
+
+```python
+import labd
+
+try:
+    client.chat.completions.create(messages=[{"role": "user", "content": "Hi"}])
+except labd.RateLimitError as error:
+    print("Slow down or top up:", error.message, error.request_id)
+except labd.APIError as error:
+    print(error.status_code, error.message)
+```
+
+The client retries 408, 409, 429 and 5xx responses and connection errors twice by default, with exponential backoff and jitter. It waits for the `Retry-After` header when the server sends one of up to 60 seconds. It does not retry `allowance_exhausted`, and it never retries a stream after the first chunk arrived. Set `max_retries=0` to turn retries off. Retries are logged at INFO on the `labd` logger.
+
+## Use the OpenAI Python SDK instead
+
+labd speaks the OpenAI Chat Completions format, so the OpenAI SDK and tools built on it (LangChain and others) work when you change the base URL:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="https://agent.thedevlabs.io/v1", api_key="labd_...")
+completion = client.chat.completions.create(model="labd", messages=[{"role": "user", "content": "Hello"}])
+```
+
+Use `model="labd"`. Send `effort` with `extra_body={"effort": "low"}`. The OpenAI SDK keeps the reply's `credits` field as an extra field: `completion.model_extra["credits"]`.
+
+## Development
+
+```sh
+uv sync
+uv run lefthook install   # lint and type check on commit, tests and build on push
+uv run ruff check && uv run ruff format --check
+uv run mypy
+uv run pytest
+sh scripts/check_wheel.sh   # build, install the wheel in a clean venv, import it
+```
+
+The tests mock HTTP with `httpx.MockTransport` and make no network calls.

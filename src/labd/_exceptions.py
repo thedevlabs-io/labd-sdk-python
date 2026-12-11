@@ -1,0 +1,118 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any
+
+import httpx
+
+__all__ = [
+    "APIConnectionError",
+    "APIError",
+    "APITimeoutError",
+    "AuthenticationError",
+    "BadRequestError",
+    "InternalServerError",
+    "LabdError",
+    "NotFoundError",
+    "PermissionDeniedError",
+    "RateLimitError",
+]
+
+
+class LabdError(Exception):
+    pass
+
+
+class APIError(LabdError):
+    """An error from the labd API. `status_code` and `request_id` are None when no response arrived."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        request: httpx.Request,
+        response: httpx.Response | None = None,
+        body: object = None,
+    ) -> None:
+        super().__init__(message)
+        self.message = message
+        self.request = request
+        self.response = response
+        self.body = body
+        self.status_code = None if response is None else response.status_code
+        self.request_id = None if response is None else response.headers.get("x-request-id")
+        error = _error_object(body)
+        self.code: str | None = error.get("code")
+        self.type: str | None = error.get("type")
+        self.param: str | None = error.get("param")
+
+
+class BadRequestError(APIError):
+    pass
+
+
+class AuthenticationError(APIError):
+    pass
+
+
+class PermissionDeniedError(APIError):
+    pass
+
+
+class NotFoundError(APIError):
+    pass
+
+
+class RateLimitError(APIError):
+    pass
+
+
+class InternalServerError(APIError):
+    pass
+
+
+class APIConnectionError(APIError):
+    def __init__(self, *, request: httpx.Request, message: str = "Connection error.") -> None:
+        super().__init__(message, request=request)
+
+
+class APITimeoutError(APIConnectionError):
+    def __init__(self, *, request: httpx.Request) -> None:
+        super().__init__(request=request, message="Request timed out.")
+
+
+_STATUS_ERRORS: dict[int, type[APIError]] = {
+    400: BadRequestError,
+    401: AuthenticationError,
+    403: PermissionDeniedError,
+    404: NotFoundError,
+    429: RateLimitError,
+}
+
+
+def status_error(response: httpx.Response) -> APIError:
+    """Build the typed error for a response with an error status. Read the response body first."""
+    try:
+        body: object = response.json()
+    except ValueError:
+        body = response.text or None
+    message = _error_object(body).get("message") or f"Error code: {response.status_code}"
+    status = response.status_code
+    error_class = InternalServerError if status >= 500 else _STATUS_ERRORS.get(status, APIError)
+    return error_class(message, request=response.request, response=response, body=body)
+
+
+@contextmanager
+def map_transport_errors(request: httpx.Request) -> Iterator[None]:
+    try:
+        yield
+    except httpx.TimeoutException as exc:
+        raise APITimeoutError(request=request) from exc
+    except httpx.TransportError as exc:
+        raise APIConnectionError(request=request) from exc
+
+
+def _error_object(body: object) -> dict[str, Any]:
+    error = body.get("error") if isinstance(body, dict) else None
+    return error if isinstance(error, dict) else {}

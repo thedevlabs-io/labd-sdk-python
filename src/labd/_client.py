@@ -10,6 +10,7 @@ from typing import Any, Union
 
 import httpx
 
+from ._chat import AsyncChat, Chat
 from ._exceptions import APIConnectionError, APIError, LabdError, map_transport_errors, status_error
 from ._resources import AsyncModels, Models
 from ._version import __version__
@@ -86,6 +87,7 @@ class Labd(_BaseClient):
     ) -> None:
         super().__init__(api_key=api_key, base_url=base_url, timeout=timeout, max_retries=max_retries)
         self._http = http_client or httpx.Client()
+        self.chat = Chat(self)
         self.models = Models(self)
 
     def close(self) -> None:
@@ -136,6 +138,7 @@ class AsyncLabd(_BaseClient):
     ) -> None:
         super().__init__(api_key=api_key, base_url=base_url, timeout=timeout, max_retries=max_retries)
         self._http = http_client or httpx.AsyncClient()
+        self.chat = AsyncChat(self)
         self.models = AsyncModels(self)
 
     async def close(self) -> None:

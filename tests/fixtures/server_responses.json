@@ -1,0 +1,67 @@
+{
+  "completion": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-request-id": "a3791309-6812-4c4e-9a08-0ad49ba096f2"
+    },
+    "body": "{\"id\":\"chatcmpl-d225bd23-7ad1-42e7-97f2-28cd1aa2f767\",\"object\":\"chat.completion\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hi\",\"refusal\":null},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500,\"total_tokens\":1500},\"credits\":{\"percentLeft\":100,\"monthPercentLeft\":100,\"topUpBars\":[],\"resetsAt\":\"2027-01-01T00:00:00.000Z\",\"topUpUrl\":\"https://learn.example.com/developer/billing\"}}"
+  },
+  "completion_without_credits": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-request-id": "45a9985a-fe47-4709-a580-648e5e9df20c"
+    },
+    "body": "{\"id\":\"chatcmpl-9e7cc6cf-eaef-4839-93ce-b4fa2faed8c9\",\"object\":\"chat.completion\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hi\",\"refusal\":null},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500,\"total_tokens\":1500}}"
+  },
+  "stream_with_usage": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "x-request-id": "12aa5547-d5d3-4fb5-af2d-080df23f1c40"
+    },
+    "body": "data: {\"id\":\"chatcmpl-7c0e3cd3-fcf4-423f-91bb-bb5214012231\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-7c0e3cd3-fcf4-423f-91bb-bb5214012231\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hi\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-7c0e3cd3-fcf4-423f-91bb-bb5214012231\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"delta\":{},\"logprobs\":null,\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-7c0e3cd3-fcf4-423f-91bb-bb5214012231\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500,\"total_tokens\":1500},\"credits\":{\"percentLeft\":99,\"monthPercentLeft\":99,\"topUpBars\":[],\"resetsAt\":\"2027-01-01T00:00:00.000Z\",\"topUpUrl\":\"https://learn.example.com/developer/billing\"}}\n\ndata: [DONE]\n\n"
+  },
+  "tool_call_completion": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-request-id": "38cd4b2a-dee4-4efe-ab5d-bd3b6729eb1f"
+    },
+    "body": "{\"id\":\"chatcmpl-98cd553f-cf25-4714-9659-5b75b7abf102\",\"object\":\"chat.completion\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Reading.\",\"refusal\":null,\"tool_calls\":[{\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"a.ts\\\"}\"}}]},\"logprobs\":null,\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":1000,\"completion_tokens\":500,\"total_tokens\":1500},\"credits\":{\"percentLeft\":99,\"monthPercentLeft\":99,\"topUpBars\":[],\"resetsAt\":\"2027-01-01T00:00:00.000Z\",\"topUpUrl\":\"https://learn.example.com/developer/billing\"}}"
+  },
+  "tool_call_stream": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "x-request-id": "c89d0f3a-ed73-4c1e-8ca1-9b571197d4da"
+    },
+    "body": "data: {\"id\":\"chatcmpl-b2b53216-4866-4e9f-bc9c-b33fdc97241b\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-b2b53216-4866-4e9f-bc9c-b33fdc97241b\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Reading.\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-b2b53216-4866-4e9f-bc9c-b33fdc97241b\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"a.ts\\\"}\"}}]},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-b2b53216-4866-4e9f-bc9c-b33fdc97241b\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"delta\":{},\"logprobs\":null,\"finish_reason\":\"tool_calls\"}],\"credits\":{\"percentLeft\":98,\"monthPercentLeft\":98,\"topUpBars\":[],\"resetsAt\":\"2027-01-01T00:00:00.000Z\",\"topUpUrl\":\"https://learn.example.com/developer/billing\"}}\n\ndata: [DONE]\n\n"
+  },
+  "model_not_found": {
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "x-request-id": "b8f30f6c-c150-4f3c-980b-5a0ac66dc4b4"
+    },
+    "body": "{\"error\":{\"message\":\"The model gpt-4o does not exist. Use labd.\",\"type\":\"not_found_error\",\"code\":\"model_not_found\",\"param\":null}}"
+  },
+  "busy": {
+    "status": 503,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "60",
+      "x-request-id": "4216276b-5958-492e-a663-6b23a2490db9"
+    },
+    "body": "{\"error\":{\"message\":\"labd is busy right now. Try again in a minute.\",\"type\":\"api_error\",\"code\":\"upstream\",\"param\":null}}"
+  },
+  "stream_error": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "x-request-id": "45d851ee-e1b2-46ed-b076-a8f14ea569cb"
+    },
+    "body": "data: {\"id\":\"chatcmpl-acd18031-b211-487f-984f-4aa17586ecb1\",\"object\":\"chat.completion.chunk\",\"created\":1797019522,\"model\":\"labd\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"error\":{\"message\":\"labd is busy right now. Try again in a minute.\",\"type\":\"api_error\",\"code\":\"upstream\",\"param\":null}}\n\n"
+  }
+}

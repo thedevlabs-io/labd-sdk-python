@@ -138,5 +138,8 @@ def map_transport_errors(request: httpx.Request) -> Iterator[None]:
 
 
 def _error_object(body: object) -> dict[str, Any]:
-    error = body.get("error") if isinstance(body, dict) else None
-    return error if isinstance(error, dict) else {}
+    """Read the OpenAI shape `{"error": {...}}`, or labd's own `{code, message}` from `/v1/me` and `/v1/usage`."""
+    if not isinstance(body, dict):
+        return {}
+    error = body.get("error")
+    return error if isinstance(error, dict) else body

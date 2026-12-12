@@ -7,6 +7,7 @@ import httpx
 import pytest
 from conftest import BASE_URL, Replay, make_async_client, make_client
 
+import labd
 from labd import file_part, image_part
 from labd.types import ActivityBucket, Credits
 
@@ -73,6 +74,15 @@ def test_usage_retrieve_returns_the_credits() -> None:
 
     assert credits == Credits(42.5, 40, [10, 5], "2026-12-31T18:30:00Z", "https://example.test/top-up")
     assert str(replay.requests[0].url) == f"{BASE_URL}/me"
+
+
+def test_usage_reads_labd_error_bodies() -> None:
+    revoked = httpx.Response(401, json={"code": "unauthorized", "message": "Sign in first."})
+
+    with pytest.raises(labd.AuthenticationError, match="Sign in first") as caught:
+        make_client(Replay(revoked)).usage.retrieve()
+
+    assert caught.value.code == "unauthorized"
 
 
 def test_usage_activity_sends_the_offset() -> None:

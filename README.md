@@ -90,11 +90,11 @@ with client.chat.completions.stream(messages=[{"role": "user", "content": "Hello
 print(completion.choices[0].message.content)
 ```
 
-The event types are `chunk`, `content.delta`, `content.done`, `tool_calls.function.arguments.delta` and `tool_calls.function.arguments.done`. Use `stream.text_stream` when you want the text only. `get_final_completion()` reads the rest of the stream and joins the content and the tool calls.
+The event types are `chunk`, `content.delta`, `content.done`, `tool_calls.function.arguments.delta` and `tool_calls.function.arguments.done`. `content.done` comes when the first tool call starts or the reply finishes, and each `arguments.done` comes when the next tool call starts or the reply finishes. Use `stream.text_stream` when you want the text only. `get_final_completion()` reads the rest of the stream and joins the content and the tool calls.
 
 ## Tools
 
-`run_tools` calls the model, runs your function for each tool call, sends the results back, and repeats until the model answers. Each handler gets the tool arguments as keyword arguments. A `str` result goes to the model as it is; any other result goes as JSON.
+`run_tools` calls the model, runs your function for each tool call, sends the results back, and repeats until the model answers. Each handler gets the tool arguments as keyword arguments. A `str` result goes to the model as it is; any other result goes as JSON (`None` goes as `null`). If the model calls a tool that is not in `handlers`, or sends arguments that are not a JSON object, the model gets a tool message that says so and the loop goes on, so the model can correct its call. Errors that your handlers raise are not caught.
 
 ```python
 def get_weather(city: str) -> dict[str, object]:
@@ -148,7 +148,7 @@ completion = client.chat.completions.create(
 )
 ```
 
-Only `user` messages take image and file parts. labd reads JPEG, PNG, GIF and WebP images, PDF, and files that are UTF-8 text (such as text, Markdown, CSV or JSON). Paths and bytes are sent as base64 `data:` URLs. A request is at most 4 MiB, so send a large image as an https URL.
+Only `user` messages take image and file parts. labd reads JPEG, PNG, GIF and WebP images, PDF, and files that are UTF-8 text (such as text, Markdown, CSV or JSON). Paths and bytes are sent as base64 `data:` URLs. `image_part` knows `.png`, `.jpg`, `.jpeg`, `.gif` and `.webp`; for bytes or another suffix, pass `media_type`. `file_part` sends a name that ends in `.pdf` as a PDF and any other file as text. A request is at most 4 MiB, so send a large image as an https URL.
 
 ## Usage
 

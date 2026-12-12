@@ -190,7 +190,7 @@ except labd.APIError as error:
     print(error.status_code, error.message)
 ```
 
-The client retries 408, 409, 429 and 5xx responses and connection errors twice by default, with exponential backoff and jitter. It waits for the `Retry-After` header when the server sends one of up to 60 seconds (labd sends 60 on 429 and 503). It does not retry `allowance_exhausted`, and it never retries a stream after the first chunk arrived. Set `max_retries=0` to turn retries off. Retries are logged at INFO on the `labd` logger.
+The client retries 408, 409, 429 and 5xx responses and connection errors twice by default, with exponential backoff and jitter. It waits for the `Retry-After` header when the server sends one of up to 60 seconds (labd sends 60 on 429 and 503). It does not retry `allowance_exhausted`, and it never retries a stream after the first chunk arrived. An `x-should-retry` header from the server decides first: `false` stops retries (labd sends it when a failed call was already charged), and `true` allows one. Set `max_retries=0` to turn retries off. Retries are logged at INFO on the `labd` logger.
 
 ## Use the OpenAI Python SDK instead
 

@@ -25,7 +25,11 @@ class LabdError(Exception):
 
 
 class APIError(LabdError):
-    """An error from the labd API. `status_code` and `request_id` are None when no response arrived."""
+    """An error from the labd API.
+
+    `status_code` is None when no response arrived, and for an error event inside a stream.
+    `request_id` is None when no response arrived.
+    """
 
     def __init__(
         self,
@@ -34,6 +38,7 @@ class APIError(LabdError):
         request: httpx.Request,
         response: httpx.Response | None = None,
         body: object = None,
+        request_id: str | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
@@ -41,7 +46,7 @@ class APIError(LabdError):
         self.response = response
         self.body = body
         self.status_code = None if response is None else response.status_code
-        self.request_id = None if response is None else response.headers.get("x-request-id")
+        self.request_id = request_id
         error = _error_object(body)
         self.code: str | None = error.get("code")
         self.type: str | None = error.get("type")
@@ -100,7 +105,26 @@ def status_error(response: httpx.Response) -> APIError:
     message = _error_object(body).get("message") or f"Error code: {response.status_code}"
     status = response.status_code
     error_class = InternalServerError if status >= 500 else _STATUS_ERRORS.get(status, APIError)
-    return error_class(message, request=response.request, response=response, body=body)
+    request_id = response.headers.get("x-request-id")
+    return error_class(message, request=response.request, response=response, body=body, request_id=request_id)
+
+
+_TYPE_ERRORS: dict[str, type[APIError]] = {
+    "invalid_request_error": BadRequestError,
+    "authentication_error": AuthenticationError,
+    "permission_error": PermissionDeniedError,
+    "not_found_error": NotFoundError,
+    "rate_limit_error": RateLimitError,
+    "api_error": InternalServerError,
+}
+
+
+def stream_error(body: object, response: httpx.Response) -> APIError:
+    """Build the typed error for an error event that arrives after a stream started. The error type picks the class."""
+    error = _error_object(body)
+    error_class = _TYPE_ERRORS.get(error.get("type") or "", APIError)
+    message = error.get("message") or "The stream failed."
+    return error_class(message, request=response.request, body=body, request_id=response.headers.get("x-request-id"))
 
 
 @contextmanager

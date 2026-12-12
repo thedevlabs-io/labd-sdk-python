@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Literal, Optional, TypedDict, Union
 
 __all__ = [
+    "ActivityBucket",
     "ChatCompletion",
     "ChatCompletionAssistantMessageParam",
     "ChatCompletionChunk",
@@ -51,6 +52,7 @@ __all__ = [
     "ResponseFormatJSONSchema",
     "ResponseFormatText",
     "StreamOptions",
+    "UsageActivity",
 ]
 
 Effort = Literal["low", "medium", "high"]
@@ -342,3 +344,20 @@ class ModelList:
 
     def __iter__(self) -> Iterator[Model]:
         return iter(self.data)
+
+
+@dataclass
+class ActivityBucket:
+    day: str
+    surface: str
+    turns: int
+    input: int
+    output: int
+
+
+@dataclass
+class UsageActivity:
+    """The key owner's activity, in the shape of `GET /v1/usage/activity`."""
+
+    days: list[ActivityBucket]
+    hours: list[int]

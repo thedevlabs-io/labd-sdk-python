@@ -12,7 +12,7 @@ import httpx
 
 from ._chat import AsyncChat, Chat
 from ._exceptions import APIConnectionError, APIError, LabdError, map_transport_errors, status_error
-from ._resources import AsyncModels, Models
+from ._resources import AsyncModels, AsyncUsage, Models, Usage
 from ._version import __version__
 
 __all__ = ["DEFAULT_BASE_URL", "DEFAULT_MAX_RETRIES", "DEFAULT_TIMEOUT", "AsyncLabd", "Labd"]
@@ -89,6 +89,7 @@ class Labd(_BaseClient):
         self._http = http_client or httpx.Client()
         self.chat = Chat(self)
         self.models = Models(self)
+        self.usage = Usage(self)
 
     def close(self) -> None:
         self._http.close()
@@ -140,6 +141,7 @@ class AsyncLabd(_BaseClient):
         self._http = http_client or httpx.AsyncClient()
         self.chat = AsyncChat(self)
         self.models = AsyncModels(self)
+        self.usage = AsyncUsage(self)
 
     async def close(self) -> None:
         await self._http.aclose()

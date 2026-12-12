@@ -186,8 +186,8 @@ def test_a_stream_request_is_retried_before_the_stream_starts(sleeps: list[float
 
 def test_an_error_event_in_the_stream_raises_the_error_for_its_type() -> None:
     error = b'data: {"error": {"message": "Slow down.", "type": "rate_limit_error", "code": "rate_limited"}}\n\n'
-    body = event(chunk({"role": "assistant", "content": ""})) + error
-    replay = Replay(httpx.Response(200, content=body, headers={"x-request-id": "req_7"}))
+    body = RecordingStream([event(chunk({"role": "assistant", "content": ""})) + error])
+    replay = Replay(httpx.Response(200, stream=body, headers={"x-request-id": "req_7"}))
 
     with pytest.raises(labd.RateLimitError, match="Slow down") as caught:
         list(make_client(replay).chat.completions.create(messages=MESSAGES, stream=True))
@@ -195,6 +195,7 @@ def test_an_error_event_in_the_stream_raises_the_error_for_its_type() -> None:
     assert caught.value.request_id == "req_7"
     assert caught.value.code == "rate_limited"
     assert caught.value.status_code is None
+    assert body.closed
 
 
 def test_a_stream_that_ends_without_done_raises() -> None:

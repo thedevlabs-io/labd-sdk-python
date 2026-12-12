@@ -72,15 +72,17 @@ class Stream:
 
     def _iter_chunks(self) -> Generator[ChatCompletionChunk, None, None]:
         decoder = _SSEDecoder(self.response)
-        with map_transport_errors(self.response.request):
-            for line in self.response.iter_lines():
-                chunk = decoder.decode(line)
-                if chunk is not None:
-                    yield chunk
-                if decoder.done:
-                    break
-        decoder.finish()
-        self.response.close()
+        try:
+            with map_transport_errors(self.response.request):
+                for line in self.response.iter_lines():
+                    chunk = decoder.decode(line)
+                    if chunk is not None:
+                        yield chunk
+                    if decoder.done:
+                        break
+            decoder.finish()
+        finally:
+            self.response.close()
 
 
 class AsyncStream:
@@ -110,12 +112,14 @@ class AsyncStream:
 
     async def _iter_chunks(self) -> AsyncGenerator[ChatCompletionChunk, None]:
         decoder = _SSEDecoder(self.response)
-        with map_transport_errors(self.response.request):
-            async for line in self.response.aiter_lines():
-                chunk = decoder.decode(line)
-                if chunk is not None:
-                    yield chunk
-                if decoder.done:
-                    break
-        decoder.finish()
-        await self.response.aclose()
+        try:
+            with map_transport_errors(self.response.request):
+                async for line in self.response.aiter_lines():
+                    chunk = decoder.decode(line)
+                    if chunk is not None:
+                        yield chunk
+                    if decoder.done:
+                        break
+            decoder.finish()
+        finally:
+            await self.response.aclose()

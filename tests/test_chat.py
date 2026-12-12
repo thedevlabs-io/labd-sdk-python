@@ -79,17 +79,13 @@ TEXT_STREAM = sse(
     chunk(None, usage=USAGE, credits=CREDITS),
 )
 
+TIME_CALL = {"index": 1, "id": "call_2", "type": "function", "function": {"name": "time", "arguments": "{}"}}
 TOOL_STREAM = sse(
-    chunk(
-        {
-            "role": "assistant",
-            "tool_calls": [
-                {"index": 0, "id": "call_1", "type": "function", "function": {"name": "weather", "arguments": ""}}
-            ],
-        }
-    ),
+    chunk({"role": "assistant", "content": "Checking."}),
+    chunk({"tool_calls": [{"index": 0, "id": "call_1", "type": "function", "function": {"name": "weather"}}]}),
     chunk({"tool_calls": [{"index": 0, "function": {"arguments": '{"city":'}}]}),
     chunk({"tool_calls": [{"index": 0, "function": {"arguments": ' "Pune"}'}}]}),
+    chunk({"tool_calls": [TIME_CALL]}),
     chunk({}, finish_reason="tool_calls"),
 )
 
@@ -219,20 +215,32 @@ def test_stream_helper_gives_events_and_the_final_completion() -> None:
     assert completion.credits is not None
 
 
-def test_stream_helper_accumulates_tool_calls() -> None:
+def test_stream_helper_ends_each_part_when_the_next_starts_and_accumulates_tool_calls() -> None:
     replay = Replay(httpx.Response(200, content=TOOL_STREAM))
 
     with make_client(replay).chat.completions.stream(messages=MESSAGES) as stream:
-        done = [event for event in stream if isinstance(event, labd.FunctionToolCallArgumentsDoneEvent)]
+        events = [event for event in stream if event.type != "chunk"]
         completion = stream.get_final_completion()
 
-    assert done == [labd.FunctionToolCallArgumentsDoneEvent("weather", 0, '{"city": "Pune"}')]
+    arguments_delta, arguments_done = "tool_calls.function.arguments.delta", "tool_calls.function.arguments.done"
+    assert [(event.type, getattr(event, "index", None)) for event in events] == [
+        ("content.delta", None),
+        ("content.done", None),
+        (arguments_delta, 0),
+        (arguments_delta, 0),
+        (arguments_delta, 0),
+        (arguments_done, 0),
+        (arguments_delta, 1),
+        (arguments_done, 1),
+    ]
+    assert events[5] == labd.FunctionToolCallArgumentsDoneEvent("weather", 0, '{"city": "Pune"}')
     message = completion.choices[0].message
-    assert message.content is None
+    assert message.content == "Checking."
     assert message.tool_calls == [
         labd.types.ChatCompletionMessageToolCall(
             "call_1", "function", labd.types.Function("weather", '{"city": "Pune"}')
-        )
+        ),
+        labd.types.ChatCompletionMessageToolCall("call_2", "function", labd.types.Function("time", "{}")),
     ]
 
 

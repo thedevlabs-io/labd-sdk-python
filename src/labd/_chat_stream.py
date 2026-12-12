@@ -13,6 +13,7 @@ from .types import (
     ChatCompletionMessage,
     ChatCompletionMessageToolCall,
     Choice,
+    ChoiceDeltaToolCall,
     CompletionUsage,
     Credits,
     FinishReason,
@@ -86,7 +87,9 @@ class _CompletionAccumulator:
     def __init__(self) -> None:
         self._last_chunk: ChatCompletionChunk | None = None
         self._content: str | None = None
+        self._content_done = False
         self._tool_calls: dict[int, ChatCompletionMessageToolCall] = {}
+        self._open_tool_call: int | None = None
         self._finish_reason: FinishReason | None = None
         self._usage: CompletionUsage | None = None
         self._credits: Credits | None = None
@@ -101,32 +104,43 @@ class _CompletionAccumulator:
                 self._content = (self._content or "") + choice.delta.content
                 events.append(ContentDeltaEvent(choice.delta.content, self._content))
             for delta in choice.delta.tool_calls or []:
-                call = self._tool_calls.setdefault(
-                    delta.index, ChatCompletionMessageToolCall(id="", type="function", function=Function("", ""))
-                )
-                call.id = delta.id or call.id
-                arguments_delta = ""
-                if delta.function:
-                    call.function.name += delta.function.name or ""
-                    arguments_delta = delta.function.arguments or ""
-                    call.function.arguments += arguments_delta
-                events.append(
-                    FunctionToolCallArgumentsDeltaEvent(
-                        call.function.name, delta.index, call.function.arguments, arguments_delta
-                    )
-                )
+                if delta.index != self._open_tool_call:
+                    events.extend(self._finish_content() + self._finish_open_tool_call())
+                    self._open_tool_call = delta.index
+                events.append(self._add_tool_call_delta(delta))
             if choice.finish_reason:
                 self._finish_reason = choice.finish_reason
-                events.extend(self._done_events())
+                events.extend(self._finish_content() + self._finish_open_tool_call())
         return events
 
-    def _done_events(self) -> list[ChatCompletionStreamEvent]:
-        events: list[ChatCompletionStreamEvent] = []
-        if self._content is not None:
-            events.append(ContentDoneEvent(self._content))
-        for index, call in sorted(self._tool_calls.items()):
-            events.append(FunctionToolCallArgumentsDoneEvent(call.function.name, index, call.function.arguments))
-        return events
+    def _add_tool_call_delta(self, delta: ChoiceDeltaToolCall) -> FunctionToolCallArgumentsDeltaEvent:
+        call = self._tool_calls.setdefault(
+            delta.index, ChatCompletionMessageToolCall(id="", type="function", function=Function("", ""))
+        )
+        call.id = delta.id or call.id
+        arguments_delta = ""
+        if delta.function:
+            call.function.name += delta.function.name or ""
+            arguments_delta = delta.function.arguments or ""
+            call.function.arguments += arguments_delta
+        return FunctionToolCallArgumentsDeltaEvent(
+            call.function.name, delta.index, call.function.arguments, arguments_delta
+        )
+
+    def _finish_content(self) -> list[ChatCompletionStreamEvent]:
+        """Emit `content.done` once: when the first tool call starts or when the choice finishes."""
+        if self._content is None or self._content_done:
+            return []
+        self._content_done = True
+        return [ContentDoneEvent(self._content)]
+
+    def _finish_open_tool_call(self) -> list[ChatCompletionStreamEvent]:
+        """Emit `arguments.done` for the open tool call: when the next one starts or when the choice finishes."""
+        if self._open_tool_call is None:
+            return []
+        index, self._open_tool_call = self._open_tool_call, None
+        call = self._tool_calls[index]
+        return [FunctionToolCallArgumentsDoneEvent(call.function.name, index, call.function.arguments)]
 
     def final_completion(self) -> ChatCompletion:
         if self._last_chunk is None or self._finish_reason is None:

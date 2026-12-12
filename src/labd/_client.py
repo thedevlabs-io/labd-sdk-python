@@ -183,6 +183,9 @@ def _env(name: str) -> str | None:
 
 
 def _is_retryable(error: APIError) -> bool:
+    should_retry: str | None = None if error.response is None else error.response.headers.get("x-should-retry")
+    if should_retry in ("true", "false"):
+        return should_retry == "true"
     if isinstance(error, APIConnectionError):
         return True
     if error.code == "allowance_exhausted" or error.status_code is None:

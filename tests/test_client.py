@@ -114,6 +114,15 @@ def test_does_not_retry_when_the_allowance_is_used_up(sleeps: list[float]) -> No
     assert len(replay.requests) == 1
 
 
+def test_does_not_retry_when_the_server_says_so(sleeps: list[float]) -> None:
+    replay = Replay(error_response(503, "Failed after the charge.", headers={"x-should-retry": "false"}))
+
+    with pytest.raises(labd.InternalServerError):
+        make_client(replay).models.list()
+
+    assert len(replay.requests) == 1
+
+
 def test_retries_a_connection_error(sleeps: list[float]) -> None:
     replay = Replay(httpx.ConnectError("refused"), httpx.Response(200, json=MODELS))
 
@@ -166,3 +175,13 @@ async def test_async_client_raises_a_timeout_error(sleeps: list[float]) -> None:
 
     with pytest.raises(labd.APITimeoutError):
         await make_async_client(replay, max_retries=0).models.list()
+
+
+async def test_async_client_retries_when_the_server_says_so(sleeps: list[float]) -> None:
+    replay = Replay(
+        error_response(400, "Try again.", headers={"x-should-retry": "true"}), httpx.Response(200, json=MODELS)
+    )
+
+    await make_async_client(replay).models.list()
+
+    assert len(replay.requests) == 2

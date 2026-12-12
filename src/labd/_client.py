@@ -34,11 +34,11 @@ class _BaseClient:
     _http: httpx.Client | httpx.AsyncClient
 
     def __init__(self, *, api_key: str | None, base_url: str | None, timeout: Timeout, max_retries: int) -> None:
-        api_key = api_key or os.environ.get("LABD_API_KEY")
+        api_key = api_key or _env("LABD_API_KEY")
         if not api_key:
             raise LabdError("Pass api_key to the client or set the LABD_API_KEY environment variable.")
         self.api_key = api_key
-        self.base_url = (base_url or os.environ.get("LABD_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        self.base_url = (base_url or _env("LABD_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
         self.timeout = timeout
         self.max_retries = max_retries
 
@@ -171,6 +171,10 @@ class AsyncLabd(_BaseClient):
                 await response.aread()
                 raise status_error(response)
         return response
+
+
+def _env(name: str) -> str | None:
+    return os.environ.get(name, "").strip() or None
 
 
 def _is_retryable(error: APIError) -> bool:

@@ -11,8 +11,8 @@ MODELS = {"object": "list", "data": [{"id": "labd", "object": "model", "created"
 
 
 def test_reads_the_key_and_base_url_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("LABD_API_KEY", FAKE_API_KEY)
-    monkeypatch.setenv("LABD_BASE_URL", "https://staging.labd.test/v1/")
+    monkeypatch.setenv("LABD_API_KEY", f" {FAKE_API_KEY}\n")
+    monkeypatch.setenv("LABD_BASE_URL", "https://staging.labd.test/v1/\n")
     replay = Replay(httpx.Response(200, json=MODELS))
     client = Labd(http_client=httpx.Client(transport=httpx.MockTransport(replay)))
 

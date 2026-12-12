@@ -4,7 +4,6 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from ._exceptions import LabdError
 from .types import (
     ChatCompletion,
     ChatCompletionAssistantMessageParam,
@@ -43,10 +42,21 @@ def assistant_message(completion: ChatCompletion) -> ChatCompletionAssistantMess
 
 
 def call_handler(handlers: Mapping[str, ToolHandler], call: ChatCompletionMessageToolCall) -> Any:
-    handler = handlers.get(call.function.name)
+    """Run the handler for the call. Return a message for the model when the name or the arguments are wrong.
+
+    The caller already paid for the round, so the model gets the chance to correct its call.
+    """
+    name = call.function.name
+    handler = handlers.get(name)
     if handler is None:
-        raise LabdError(f"The model called the tool {call.function.name!r}, but handlers has no function for it.")
-    return handler(**json.loads(call.function.arguments))
+        return f'There is no tool "{name}". The tools are: {", ".join(handlers)}.'
+    try:
+        arguments = json.loads(call.function.arguments)
+    except json.JSONDecodeError:
+        arguments = None
+    if not isinstance(arguments, dict):
+        return f'The arguments for "{name}" are not valid JSON. Send them as a JSON object.'
+    return handler(**arguments)
 
 
 def tool_message(call: ChatCompletionMessageToolCall, result: Any) -> ChatCompletionToolMessageParam:

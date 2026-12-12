@@ -4,10 +4,8 @@ import json
 from typing import Any
 
 import httpx
-import pytest
 from conftest import Replay, make_async_client, make_client
 
-import labd
 from labd.types import ChatCompletionMessageParam, ChatCompletionToolParam
 
 MESSAGES: list[ChatCompletionMessageParam] = [{"role": "user", "content": "Weather in Pune?"}]
@@ -71,11 +69,25 @@ def test_run_tools_stops_after_max_rounds() -> None:
     assert calls == ["Pune"]
 
 
-def test_run_tools_fails_when_a_tool_has_no_handler() -> None:
-    replay = Replay(asks_for_weather())
+def test_run_tools_tells_the_model_about_an_unknown_tool_and_bad_arguments() -> None:
+    unknown = {"id": "call_2", "type": "function", "function": {"name": "forecast", "arguments": "{}"}}
+    bad_json = {"id": "call_3", "type": "function", "function": {"name": "weather", "arguments": '{"city": '}}
+    wrong_calls = completion({"content": None, "tool_calls": [unknown, bad_json]}, "tool_calls")
+    replay = Replay(wrong_calls, answers())
 
-    with pytest.raises(labd.LabdError, match="'weather'"):
-        make_client(replay).chat.completions.run_tools(messages=MESSAGES, tools=TOOLS, handlers={})
+    result = make_client(replay).chat.completions.run_tools(
+        messages=MESSAGES, tools=TOOLS, handlers={"weather": lambda city: "31 °C"}
+    )
+
+    assert result.choices[0].message.content == "It is 31 °C in Pune."
+    assert json.loads(replay.requests[1].content)["messages"][-2:] == [
+        {"role": "tool", "tool_call_id": "call_2", "content": 'There is no tool "forecast". The tools are: weather.'},
+        {
+            "role": "tool",
+            "tool_call_id": "call_3",
+            "content": 'The arguments for "weather" are not valid JSON. Send them as a JSON object.',
+        },
+    ]
 
 
 async def test_async_run_tools_awaits_async_handlers_and_sends_json_results() -> None:

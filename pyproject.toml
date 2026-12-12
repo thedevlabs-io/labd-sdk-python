@@ -1,0 +1,45 @@
+[project]
+name = "labd"
+dynamic = ["version"]
+description = "Python SDK for the labd API"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["httpx>=0.27,<1"]
+classifiers = [
+    "Private :: Do Not Upload",
+    "Typing :: Typed",
+]
+
+[dependency-groups]
+dev = [
+    "lefthook",
+    "mypy",
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/labd/_version.py"
+
+[tool.ruff]
+target-version = "py39"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.9"
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
+testpaths = ["tests"]

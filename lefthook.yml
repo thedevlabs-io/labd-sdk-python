@@ -1,0 +1,17 @@
+output: [meta, summary, failure, execution_info, skips]
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: lint
+      glob: "*.py"
+      run: uv run ruff check {staged_files} && uv run ruff format --check {staged_files}
+    - name: typecheck
+      run: uv run mypy
+
+pre-push:
+  jobs:
+    - name: test
+      run: uv run pytest
+    - name: build
+      run: sh scripts/check_wheel.sh

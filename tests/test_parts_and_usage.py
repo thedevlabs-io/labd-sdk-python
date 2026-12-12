@@ -53,6 +53,12 @@ def test_file_part_reads_a_path_with_its_name() -> None:
     }
 
 
+def test_file_part_sends_any_name_but_pdf_as_text() -> None:
+    part = file_part(b"# Title\n", filename="README.md")
+
+    assert part["file"]["file_data"] == "data:text/plain;base64,IyBUaXRsZQo="
+
+
 def test_file_part_needs_a_filename_for_bytes() -> None:
     with pytest.raises(ValueError, match="filename"):
         file_part(b"%PDF-1.7")

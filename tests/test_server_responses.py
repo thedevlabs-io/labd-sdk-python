@@ -1,7 +1,7 @@
-"""Run the client against responses that labd-agent's server code sent.
+"""Run the client against responses that the labd server sent.
 
-The fixtures come from labd-agent PRs #22, #24, #25 and #26 (12/12/2026). The server tests made the
-requests with a mocked model, and the responses were copied as they came: status, headers and body.
+The server tests made the requests with a mocked model, and the responses were copied as they came:
+status, headers and body.
 """
 
 from __future__ import annotations

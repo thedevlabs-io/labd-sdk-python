@@ -10,6 +10,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.urls]
+Homepage = "https://github.com/thedevlabs-io/labd-sdk-python"
+Repository = "https://github.com/thedevlabs-io/labd-sdk-python"
+Issues = "https://github.com/thedevlabs-io/labd-sdk-python/issues"
+
 [dependency-groups]
 dev = [
     "lefthook",

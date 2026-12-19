@@ -6,15 +6,15 @@ Python 3.9 or later. The only runtime dependency is `httpx`.
 
 ## Install
 
-The package is private and installs from this repository. You need SSH access to `thedevlabs-io` on GitHub.
+The package is not on PyPI. Install it from this repository:
 
 ```sh
-uv add "labd @ git+ssh://git@github.com/thedevlabs-io/labd-sdk-python.git"
+uv add "labd @ git+https://github.com/thedevlabs-io/labd-sdk-python.git"
 # or
-pip install "labd @ git+ssh://git@github.com/thedevlabs-io/labd-sdk-python.git"
+pip install "labd @ git+https://github.com/thedevlabs-io/labd-sdk-python.git"
 ```
 
-Create an API key (it starts with `labd_`) in labd, then put it in the environment:
+Sign in to labd and create an API key at <https://learn.thedevlabs.io/developer>. The key starts with `labd_`. Put it in the environment:
 
 ```sh
 export LABD_API_KEY="labd_..."

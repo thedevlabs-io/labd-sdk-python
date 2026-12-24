@@ -131,6 +131,13 @@ def test_create_sends_the_params_and_parses_the_completion() -> None:
     assert result.credits.resets_at == "2026-12-31T18:30:00Z"
 
 
+def test_a_json_schema_format_needs_its_schema_as_labd_does() -> None:
+    complete: labd.types.JSONSchema = {"name": "answer", "schema": {"type": "object"}}
+    # labd answers 400 to a json_schema without a schema.
+    without: labd.types.JSONSchema = {"name": "answer"}  # type: ignore[typeddict-item]
+    assert labd.types.JSONSchema.__required_keys__ == complete.keys() != without.keys()
+
+
 def test_stream_parses_events_split_across_network_chunks() -> None:
     replay = Replay(httpx.Response(200, stream=RecordingStream(split(TEXT_STREAM, 7))))
 

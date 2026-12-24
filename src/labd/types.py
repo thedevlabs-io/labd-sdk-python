@@ -181,11 +181,11 @@ class ResponseFormatJSONObject(TypedDict):
 
 class _JSONSchemaRequired(TypedDict):
     name: str
+    schema: dict[str, object]
 
 
 class JSONSchema(_JSONSchemaRequired, total=False):
     description: str
-    schema: dict[str, object]
     strict: bool
 
 

@@ -30,10 +30,10 @@ uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
 sh scripts/check_wheel.sh
 ```
 
-**Build.** Set `V` to the version in `src/labd/_version.py`. Build in a throwaway venv and check the files:
+**Build.** `V` is the version in `src/labd/_version.py`. Build in a throwaway venv and check the files:
 
 ```sh
-V=0.1.0
+V=$(uv run python -c "import labd; print(labd.__version__)")
 rm -rf dist .venv-release
 uv venv -q --python 3.15 .venv-release
 uv pip install -q --python .venv-release build twine

@@ -42,7 +42,7 @@ uv pip install -q --python .venv-release build twine
 ls dist   # labd-$V.tar.gz and labd-$V-py3-none-any.whl only
 ```
 
-**Publish.** `twine upload` asks for the API token. Paste a PyPI token that starts with `pypi-`. For the first upload, the token must have the scope of the whole account, because the `labd` project does not exist yet. After that, use a token for the `labd` project only.
+**Publish.** `twine upload` asks for the API token. Paste a PyPI token that starts with `pypi-` and is for the `labd` project only.
 
 ```sh
 .venv-release/bin/twine upload dist/*

@@ -19,7 +19,7 @@ Nothing publishes from CI. A maintainer publishes to PyPI from their own machine
 
 **Choose the number.** `labd~=0.1.0` takes 0.1.1 by itself, but not 0.2.0. So a change that can break somebody's code or its type check raises the middle number, and everything else raises the last one.
 
-**Before you start.** Bump `__version__` in `src/labd/_version.py` and the version in `tests/test_package.py` in a PR, and merge it into `develop`. Check that PyPI does not have that version yet.
+**Before you start.** Bump `__version__` in `src/labd/_version.py` in a PR, and merge it into `develop`. Check that PyPI does not have that version yet.
 
 **Check `develop`.**
 

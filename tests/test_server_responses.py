@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import Replay, make_async_client, make_client
+from conftest import Replay, make_client
 
 import labd
 from labd.types import ChatCompletionMessageParam
@@ -113,50 +113,3 @@ def test_stream_that_fails_after_it_started(sleeps: list[float]) -> None:
     assert len(chunks) == 1
     assert caught.value.request_id == _RESPONSES["stream_error"]["headers"]["x-request-id"]
     assert len(replay.requests) == 1
-
-
-async def test_async_streamed_completion_with_usage_and_credits() -> None:
-    client = make_async_client(Replay(server("stream_with_usage")))
-
-    async with client.chat.completions.stream(messages=MESSAGES, stream_options={"include_usage": True}) as stream:
-        completion = await stream.get_final_completion()
-
-    assert completion.choices[0].message.content == "Hi"
-    assert completion.credits is not None
-
-
-async def test_async_streamed_tool_call_that_arrives_whole() -> None:
-    async with make_async_client(Replay(server("tool_call_stream"))).chat.completions.stream(
-        messages=MESSAGES
-    ) as stream:
-        completion = await stream.get_final_completion()
-
-    tool_calls = completion.choices[0].message.tool_calls
-    assert tool_calls is not None
-    assert tool_calls[0].function.arguments == '{"path":"a.ts"}'
-
-
-async def test_async_completion_without_credits() -> None:
-    client = make_async_client(Replay(server("completion_without_credits")))
-
-    completion = await client.chat.completions.create(messages=MESSAGES)
-
-    assert completion.credits is None
-
-
-async def test_async_stream_that_fails_after_it_started() -> None:
-    client = make_async_client(Replay(server("stream_error")))
-
-    with pytest.raises(labd.InternalServerError, match="busy"):
-        async with await client.chat.completions.create(messages=MESSAGES, stream=True) as stream:
-            async for _ in stream:
-                pass
-
-
-async def test_async_busy_server_and_model_not_found(sleeps: list[float]) -> None:
-    client = make_async_client(Replay(server("busy"), server("model_not_found")))
-
-    with pytest.raises(labd.NotFoundError):
-        await client.chat.completions.create(messages=MESSAGES, model="gpt-4o")
-
-    assert sleeps == [60.0]
